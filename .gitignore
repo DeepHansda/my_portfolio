@@ -21,7 +21,6 @@ coverage/
 .env*
 !.env.example
 .vercel
-apps/api/vercel.json
 
 # TypeScript
 *.tsbuildinfo
