@@ -2,36 +2,85 @@ const mongoose = require("mongoose");
 const ResumeModel = require("../db/models/resume.model");
 const asyncHandler = require("../utils/asyncHandler");
 
+const isValidUrl = (url) => {
+  return (
+    typeof url === "string" &&
+    /^(https?:\/\/|www\.)[^\s/$.?#].[^\s]*$/i.test(url.trim())
+  );
+};
+
 module.exports = {
   uploadResume: asyncHandler(async (req, res) => {
-    const { link } = req.body;
+    const resumeUrl = (req.body.resume || req.body.link)?.trim();
+    const isActive = req.body.isActive === true || req.body.isActive === "true";
 
-    if (!link || typeof link !== "string" || !link.trim()) {
-      return res.error("A valid resume link is required.", 400);
+    if (!resumeUrl || !isValidUrl(resumeUrl)) {
+      return res.error("A valid resume URL link is required.", 400);
+    }
+
+    if (isActive) {
+      await ResumeModel.updateMany({}, { $set: { isActive: false } });
     }
 
     const resume = new ResumeModel({
-      resume: link.trim(),
-      isActive: true,
+      resume: resumeUrl,
+      isActive,
     });
 
     const savedResume = await resume.save();
     return res.success(savedResume, "Resume added successfully.", 201);
   }),
 
-  getResume: asyncHandler(async (req, res) => {
-    const filter = {};
-    if (req.query.active !== undefined) {
-      filter.isActive = req.query.active === "true";
-    }
+  getActiveResume: asyncHandler(async (req, res) => {
+    const activeResume = await ResumeModel.findOne({ isActive: true }).sort({
+      updatedAt: -1,
+      createdAt: -1,
+    });
 
-    const resumes = await ResumeModel.find(filter).sort({ createdAt: -1 });
+    return res.success(activeResume, "Success");
+  }),
 
-    if (req.query.latest === "true") {
-      return res.success(resumes[0] || null, "Success");
-    }
-
+  getAllResumes: asyncHandler(async (req, res) => {
+    const resumes = await ResumeModel.find().sort({ createdAt: -1 });
     return res.success(resumes, "Success");
+  }),
+
+  updateResume: asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { resume, link, isActive } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.error("Invalid resume ID format.", 400);
+    }
+
+    const existingResume = await ResumeModel.findById(id);
+    if (!existingResume) {
+      return res.error("Resume not found.", 404);
+    }
+
+    const newResumeUrl = (resume || link)?.trim();
+    if (newResumeUrl !== undefined) {
+      if (!isValidUrl(newResumeUrl)) {
+        return res.error("A valid resume URL link is required.", 400);
+      }
+      existingResume.resume = newResumeUrl;
+    }
+
+    if (isActive !== undefined) {
+      const shouldBeActive = isActive === true || isActive === "true";
+      if (shouldBeActive) {
+        await ResumeModel.updateMany(
+          { _id: { $ne: id } },
+          { $set: { isActive: false } }
+        );
+        existingResume.isActive = true;
+      } else {
+        existingResume.isActive = false;
+      }
+    }
+
+    const savedResume = await existingResume.save();
+    return res.success(savedResume, "Resume updated successfully.");
   }),
 
   deleteResume: asyncHandler(async (req, res) => {

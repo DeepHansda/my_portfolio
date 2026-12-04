@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Loader2, X } from 'lucide-react'
 import axios from 'axios'
-import type { ApiExperience, ApiResponse, ApiTool } from '@portfolio/shared-types'
+import type { ApiExperience, ApiResponse, ApiTech } from '@portfolio/shared-types'
 import { api } from '@/lib/api'
 
 import {
@@ -33,7 +33,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { MarkdownEditor } from '@/components/ui/markdown-editor'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -88,10 +88,10 @@ export function ExperienceModal({
   const [toolSearch, setToolSearch] = React.useState('')
   const isEditing = Boolean(experience?._id)
 
-  const { data: tools = [], isLoading: isLoadingTools } = useQuery({
-    queryKey: ['tools'],
+  const { data: techs = [], isLoading: isLoadingTechs } = useQuery({
+    queryKey: ['techs'],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<ApiTool[]>>('/api/tools')
+      const res = await api.get<ApiResponse<ApiTech[]>>('/api/techs')
       return res.data.data ?? []
     },
   })
@@ -115,7 +115,7 @@ export function ExperienceModal({
       if (experience) {
         const initialSkillIds = (experience.skills || [])
           .map((s) => s._id)
-          .filter((id): id is string => Boolean(id))
+          .filter(Boolean)
 
         form.reset({
           title: experience.title || '',
@@ -202,7 +202,7 @@ export function ExperienceModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[80vw] w-[80vw] max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {isEditing ? 'Edit Experience' : 'Add Experience'}
@@ -361,11 +361,11 @@ export function ExperienceModal({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea
-                      placeholder="Describe your responsibilities, highlights, and achievements..."
-                      className="min-h-[100px]"
+                    <MarkdownEditor
+                      value={field.value}
+                      onChange={field.onChange}
                       disabled={isPending}
-                      {...field}
+                      placeholder="Describe your responsibilities, highlights, and achievements in Markdown..."
                     />
                   </FormControl>
                   <FormMessage />
@@ -378,42 +378,42 @@ export function ExperienceModal({
               name="skills"
               render={({ field }) => {
                 const selectedIds = field.value || []
-                const selectedTools = tools.filter((t) => selectedIds.includes(t._id))
-                const filteredTools = tools.filter((t) =>
+                const selectedTechs = techs.filter((t) => selectedIds.includes(t._id))
+                const filteredTechs = techs.filter((t) =>
                   t.name.toLowerCase().includes(toolSearch.toLowerCase())
                 )
 
-                const toggleTool = (toolId: string) => {
-                  if (selectedIds.includes(toolId)) {
-                    field.onChange(selectedIds.filter((id) => id !== toolId))
+                const toggleTech = (techId: string) => {
+                  if (selectedIds.includes(techId)) {
+                    field.onChange(selectedIds.filter((id) => id !== techId))
                   } else {
-                    field.onChange([...selectedIds, toolId])
+                    field.onChange([...selectedIds, techId])
                   }
                 }
 
-                const removeTool = (toolId: string) => {
-                  field.onChange(selectedIds.filter((id) => id !== toolId))
+                const removeTech = (techId: string) => {
+                  field.onChange(selectedIds.filter((id) => id !== techId))
                 }
 
                 return (
                   <FormItem>
-                    <FormLabel>Tools & Skills</FormLabel>
+                    <FormLabel>Techs & Skills</FormLabel>
                     <FormControl>
-                      <DropdownMenu>
+                      <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                           <Button
                             type="button"
                             variant="outline"
                             role="combobox"
-                            disabled={isPending || isLoadingTools}
+                            disabled={isPending || isLoadingTechs}
                             className="w-full justify-between font-normal text-muted-foreground hover:text-foreground"
                           >
                             <span>
-                              {isLoadingTools
-                                ? 'Loading tools...'
+                              {isLoadingTechs
+                                ? 'Loading techs...'
                                 : selectedIds.length === 0
-                                  ? 'Select tools/skills...'
-                                  : `${selectedIds.length} tool${selectedIds.length > 1 ? 's' : ''} selected`}
+                                  ? 'Select techs/skills...'
+                                  : `${selectedIds.length} tech${selectedIds.length > 1 ? 's' : ''} selected`}
                             </span>
                             <ChevronDown className="size-4 opacity-50 shrink-0" />
                           </Button>
@@ -424,7 +424,7 @@ export function ExperienceModal({
                         >
                           <div className="px-1 pb-1">
                             <Input
-                              placeholder="Search tools..."
+                              placeholder="Search techs..."
                               value={toolSearch}
                               onChange={(e) => setToolSearch(e.target.value)}
                               className="h-8 text-xs"
@@ -433,28 +433,28 @@ export function ExperienceModal({
                             />
                           </div>
                           <div className="max-h-52 overflow-y-auto space-y-0.5">
-                            {filteredTools.length === 0 ? (
+                            {filteredTechs.length === 0 ? (
                               <p className="p-2 text-center text-xs text-muted-foreground">
-                                {tools.length === 0
-                                  ? 'No tools available.'
-                                  : 'No matching tools found.'}
+                                {techs.length === 0
+                                  ? 'No techs available.'
+                                  : 'No matching techs found.'}
                               </p>
                             ) : (
-                              filteredTools.map((tool) => {
-                                const isChecked = selectedIds.includes(tool._id)
+                              filteredTechs.map((tech) => {
+                                const isChecked = selectedIds.includes(tech._id)
                                 return (
                                   <DropdownMenuCheckboxItem
-                                    key={tool._id}
+                                    key={tech._id}
                                     checked={isChecked}
                                     onSelect={(e) => {
                                       e.preventDefault()
-                                      toggleTool(tool._id)
+                                      toggleTech(tech._id)
                                     }}
                                     className="cursor-pointer text-xs"
                                   >
-                                    <span>{tool.name}</span>
+                                    <span>{tech.name}</span>
                                     <span className="ml-auto text-[10px] text-muted-foreground font-mono">
-                                      {tool.key}
+                                      {tech.code}
                                     </span>
                                   </DropdownMenuCheckboxItem>
                                 )
@@ -465,17 +465,17 @@ export function ExperienceModal({
                       </DropdownMenu>
                     </FormControl>
 
-                    {selectedTools.length > 0 && (
+                    {selectedTechs.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
-                        {selectedTools.map((tool) => (
+                        {selectedTechs.map((tech) => (
                           <span
-                            key={tool._id}
+                            key={tech._id}
                             className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
                           >
-                            {tool.name}
+                            {tech.name}
                             <button
                               type="button"
-                              onClick={() => removeTool(tool._id)}
+                              onClick={() => removeTech(tech._id)}
                               disabled={isPending}
                               className="rounded-full hover:bg-secondary-foreground/20 p-0.5 transition-colors cursor-pointer"
                             >

@@ -52,8 +52,8 @@ const navigationItems = [
     icon: Tag,
   },
   {
-    label: "Tools",
-    to: "/tools",
+    label: "Techs",
+    to: "/techs",
     icon: Wrench,
   },
 ] as const;

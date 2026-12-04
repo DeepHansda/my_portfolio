@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import axios from 'axios'
-import type { ApiTool, ApiResponse } from '@portfolio/shared-types'
+import type { ApiResponse, ApiTech } from '@portfolio/shared-types'
 import { api } from '@/lib/api'
 
 import {
@@ -28,63 +28,63 @@ import {
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 
-const toolSchema = z.object({
+const techSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
-  key: z
+  code: z
     .string()
     .trim()
-    .min(1, 'Key is required')
+    .min(1, 'Code is required')
     .regex(
       /^[a-z0-9_-]+$/,
-      'Key must be lowercase and contain only letters, numbers, hyphens, and underscores'
+      'Code must be lowercase and contain only letters, numbers, hyphens, and underscores'
     ),
 })
 
-export type ToolFormValues = z.infer<typeof toolSchema>
+export type TechFormValues = z.infer<typeof techSchema>
 
-interface ToolModalProps {
+interface TechModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  tool?: ApiTool | null
+  tech?: ApiTech | null
 }
 
-export function ToolModal({
+export function TechModal({
   open,
   onOpenChange,
-  tool,
-}: ToolModalProps) {
+  tech,
+}: TechModalProps) {
   const queryClient = useQueryClient()
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
-  const isEditing = Boolean(tool?._id)
+  const isEditing = Boolean(tech?._id)
 
-  const form = useForm<ToolFormValues>({
-    resolver: zodResolver(toolSchema),
+  const form = useForm<TechFormValues>({
+    resolver: zodResolver(techSchema),
     defaultValues: {
       name: '',
-      key: '',
+      code: '',
     },
   })
 
-  // Track if key has been manually modified by the user in add mode
-  const isKeyDirty = form.formState.dirtyFields.key
+  // Track if code has been manually modified by the user in add mode
+  const isCodeDirty = form.formState.dirtyFields.code
 
   const mutation = useMutation({
-    mutationFn: async (values: ToolFormValues) => {
-      if (isEditing && tool?._id) {
-        const res = await api.put<ApiResponse<ApiTool>>(
-          `/api/tools/${tool._id}`,
+    mutationFn: async (values: TechFormValues) => {
+      if (isEditing && tech?._id) {
+        const res = await api.put<ApiResponse<ApiTech>>(
+          `/api/techs/${tech._id}`,
           values
         )
         return res.data
       }
-      const res = await api.post<ApiResponse<ApiTool>>(
-        '/api/tools',
+      const res = await api.post<ApiResponse<ApiTech>>(
+        '/api/techs',
         values
       )
       return res.data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tools'] })
+      queryClient.invalidateQueries({ queryKey: ['techs'] })
       onOpenChange(false)
       form.reset()
     },
@@ -93,8 +93,8 @@ export function ToolModal({
         const msg =
           error.response?.data?.message ||
           (isEditing
-            ? 'Failed to update tool.'
-            : 'Failed to create tool.')
+            ? 'Failed to update tech.'
+            : 'Failed to create tech.')
         setErrorMessage(msg)
       } else {
         setErrorMessage('An unexpected error occurred. Please try again.')
@@ -104,21 +104,21 @@ export function ToolModal({
 
   React.useEffect(() => {
     if (open) {
-      if (tool) {
+      if (tech) {
         form.reset({
-          name: tool.name,
-          key: tool.key,
+          name: tech.name,
+          code: tech.code,
         })
       } else {
         form.reset({
           name: '',
-          key: '',
+          code: '',
         })
       }
       setErrorMessage(null)
       mutation.reset()
     }
-  }, [open, tool, form])
+  }, [open, tech, form])
 
   const handleNameChange = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -127,18 +127,18 @@ export function ToolModal({
     const value = e.target.value
     fieldOnChange(value)
 
-    // Auto-generate key slug in add mode if user hasn't explicitly edited key
-    if (!isEditing && !isKeyDirty) {
-      const generatedKey = value
+    // Auto-generate code slug in add mode if user hasn't explicitly edited code
+    if (!isEditing && !isCodeDirty) {
+      const generatedCode = value
         .toLowerCase()
         .trim()
         .replace(/\s+/g, '-')
         .replace(/[^a-z0-9_-]/g, '')
-      form.setValue('key', generatedKey, { shouldValidate: true })
+      form.setValue('code', generatedCode, { shouldValidate: true })
     }
   }
 
-  const onSubmit = (values: ToolFormValues) => {
+  const onSubmit = (values: TechFormValues) => {
     setErrorMessage(null)
     mutation.mutate(values)
   }
@@ -150,12 +150,12 @@ export function ToolModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? 'Edit Tool' : 'Add Tool'}
+            {isEditing ? 'Edit Tech' : 'Add Tech'}
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? 'Update details for this tool or technology.'
-              : 'Create a new tool or technology to associate with projects and skills.'}
+              ? 'Update details for this technology.'
+              : 'Create a new technology to associate with projects and skills.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -188,10 +188,10 @@ export function ToolModal({
 
             <FormField
               control={form.control}
-              name="key"
+              name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Key</FormLabel>
+                  <FormLabel>Code</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="e.g. react"
@@ -231,7 +231,7 @@ export function ToolModal({
                 ) : isEditing ? (
                   'Save Changes'
                 ) : (
-                  'Create Tool'
+                  'Create Tech'
                 )}
               </Button>
             </DialogFooter>

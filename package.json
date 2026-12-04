@@ -4,6 +4,9 @@
   "packageManager": "pnpm@10.29.2",
   "scripts": {
     "dev": "turbo run dev",
+    "dev:admin": "pnpm --filter @portfolio/admin dev",
+    "dev:web": "pnpm --filter @portfolio/web dev",
+    "dev:api": "pnpm --filter @portfolio/api dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",

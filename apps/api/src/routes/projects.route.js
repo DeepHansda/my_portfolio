@@ -3,6 +3,7 @@ const router = new express.Router();
 const {
   uploadProjects,
   showProjects,
+  updateProject,
   deleteProject,
   getProjectById,
 } = require("../controllers/projects.controller");
@@ -20,6 +21,7 @@ router.delete("/deleteProject/:id", authMiddleware, deleteProject);
 router.get("/projects", showProjects);
 router.get("/projects/:id", getProjectById);
 router.post("/projects", authMiddleware, upload.array("img", 4), uploadProjects);
+router.put("/projects/:id", authMiddleware, upload.array("img", 4), updateProject);
 router.delete("/projects/:id", authMiddleware, deleteProject);
 
 module.exports = router;

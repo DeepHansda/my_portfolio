@@ -3,11 +3,13 @@ import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { useResetBodyScrollLock } from "@/hooks/use-reset-body-scroll-lock"
 import { XIcon } from "lucide-react"
 
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  useResetBodyScrollLock(props.open)
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 

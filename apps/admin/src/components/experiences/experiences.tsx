@@ -2,10 +2,34 @@ import { DeleteDialog } from "@/components/delete-dialog";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { ApiExperience, ApiResponse } from "@portfolio/shared-types";
+import { MarkdownRenderer } from "@portfolio/ui";
 import { useQuery } from "@tanstack/react-query";
 import { BriefcaseBusiness, Edit2, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { ExperienceModal } from "./experience-modal";
+
+function CompanyLogo({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  return (
+    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40">
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={alt}
+          className="size-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <BriefcaseBusiness className="size-6 text-muted-foreground" />
+      )}
+    </div>
+  );
+}
 
 export function Experiences() {
   const [modalOpen, setModalOpen] = React.useState(false);
@@ -88,15 +112,7 @@ export function Experiences() {
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-3">
-                    {exp.companyLogo && (
-                      <div className="w-14 h-14 overflow-clip rounded-md">
-                        <img
-                          src={exp.companyLogo}
-                          alt="company-logo"
-                          className="w-full"
-                        />
-                      </div>
-                    )}
+                    <CompanyLogo src={exp.companyLogo} alt={exp.companyName} />
                     <h2 className="font-semibold text-base">{exp.title}</h2>
                     <div className="rounded-md bg-secondary px-2">
                       <h3 className="font-semibold text-base">
@@ -150,9 +166,12 @@ export function Experiences() {
                   </div>
                 </div>
               </div>
-              <p className="mt-3 text-sm text-muted-foreground line-clamp-3">
-                {exp.des}
-              </p>
+              {exp.des && (
+                <MarkdownRenderer
+                  content={exp.des}
+                  className="mt-3 text-muted-foreground line-clamp-3 [&_strong]:text-foreground [&_a]:text-primary [&_code]:bg-muted"
+                />
+              )}
               {exp.skills && exp.skills.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {exp.skills.map((skill) => (
@@ -160,7 +179,7 @@ export function Experiences() {
                       key={skill._id}
                       className="rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
                     >
-                      {skill.name}
+                      {skill.name || skill.code}
                     </span>
                   ))}
                 </div>

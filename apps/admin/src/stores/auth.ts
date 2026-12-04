@@ -1,13 +1,11 @@
 import { create } from 'zustand'
+import type { ApiAuthUser } from '@portfolio/shared-types'
 import { api } from '@/lib/api'
 import { queryClient } from '@/lib/query-client'
 
 export const AUTH_ME_QUERY_KEY = ['auth', 'me'] as const
 
-export interface User {
-  id: string
-  email: string
-}
+export type User = ApiAuthUser
 
 interface AuthState {
   user: User | null

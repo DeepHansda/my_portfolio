@@ -2,6 +2,7 @@ const express = require("express");
 const {
   createExperience,
   getExperiences,
+  updateExperience,
   deleteExperience,
 } = require("../controllers/experiences.controller");
 const authMiddleware = require("../middleware/auth");
@@ -17,6 +18,7 @@ router.post("/deleteExperience/:id", authMiddleware, deleteExperience);
 // Standard RESTful aliases
 router.get("/experiences", getExperiences);
 router.post("/experiences", authMiddleware, createExperience);
+router.put("/experiences/:id", authMiddleware, updateExperience);
 router.delete("/experiences/:id", authMiddleware, deleteExperience);
 
 module.exports = router;

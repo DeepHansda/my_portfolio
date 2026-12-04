@@ -16,8 +16,9 @@ import { Route as AuthenticatedEnquiriesIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedExperiencesIndexRouteImport } from './routes/_authenticated/experiences/index'
 import { Route as AuthenticatedProjectCategoriesIndexRouteImport } from './routes/_authenticated/project-categories/index'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects/index'
+import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated/projects/$projectId'
 import { Route as AuthenticatedResumeIndexRouteImport } from './routes/_authenticated/resume/index'
-import { Route as AuthenticatedToolsIndexRouteImport } from './routes/_authenticated/tools/index'
+import { Route as AuthenticatedTechsIndexRouteImport } from './routes/_authenticated/techs/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -57,82 +58,94 @@ const AuthenticatedProjectsIndexRoute =
     path: '/projects/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProjectsProjectIdRoute =
+  AuthenticatedProjectsProjectIdRouteImport.update({
+    id: '/projects/$projectId',
+    path: '/projects/$projectId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedResumeIndexRoute =
   AuthenticatedResumeIndexRouteImport.update({
     id: '/resume/',
     path: '/resume/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedToolsIndexRoute = AuthenticatedToolsIndexRouteImport.update({
-  id: '/tools/',
-  path: '/tools/',
+const AuthenticatedTechsIndexRoute = AuthenticatedTechsIndexRouteImport.update({
+  id: '/techs/',
+  path: '/techs/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/enquiries/': typeof AuthenticatedEnquiriesIndexRoute
   '/experiences/': typeof AuthenticatedExperiencesIndexRoute
   '/project-categories/': typeof AuthenticatedProjectCategoriesIndexRoute
   '/projects/': typeof AuthenticatedProjectsIndexRoute
   '/resume/': typeof AuthenticatedResumeIndexRoute
-  '/tools/': typeof AuthenticatedToolsIndexRoute
+  '/techs/': typeof AuthenticatedTechsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/enquiries': typeof AuthenticatedEnquiriesIndexRoute
   '/experiences': typeof AuthenticatedExperiencesIndexRoute
   '/project-categories': typeof AuthenticatedProjectCategoriesIndexRoute
   '/projects': typeof AuthenticatedProjectsIndexRoute
   '/resume': typeof AuthenticatedResumeIndexRoute
-  '/tools': typeof AuthenticatedToolsIndexRoute
+  '/techs': typeof AuthenticatedTechsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authenticated/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/_authenticated/enquiries/': typeof AuthenticatedEnquiriesIndexRoute
   '/_authenticated/experiences/': typeof AuthenticatedExperiencesIndexRoute
   '/_authenticated/project-categories/': typeof AuthenticatedProjectCategoriesIndexRoute
   '/_authenticated/projects/': typeof AuthenticatedProjectsIndexRoute
   '/_authenticated/resume/': typeof AuthenticatedResumeIndexRoute
-  '/_authenticated/tools/': typeof AuthenticatedToolsIndexRoute
+  '/_authenticated/techs/': typeof AuthenticatedTechsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/login'
+    | '/projects/$projectId'
     | '/enquiries/'
     | '/experiences/'
     | '/project-categories/'
     | '/projects/'
     | '/resume/'
-    | '/tools/'
+    | '/techs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
+    | '/projects/$projectId'
     | '/enquiries'
     | '/experiences'
     | '/project-categories'
     | '/projects'
     | '/resume'
-    | '/tools'
+    | '/techs'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/login'
+    | '/_authenticated/projects/$projectId'
     | '/_authenticated/enquiries/'
     | '/_authenticated/experiences/'
     | '/_authenticated/project-categories/'
     | '/_authenticated/projects/'
     | '/_authenticated/resume/'
-    | '/_authenticated/tools/'
+    | '/_authenticated/techs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/projects/$projectId': {
+      id: '/_authenticated/projects/$projectId'
+      path: '/projects/$projectId'
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/resume/': {
       id: '/_authenticated/resume/'
       path: '/resume'
@@ -199,33 +219,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedResumeIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/tools/': {
-      id: '/_authenticated/tools/'
-      path: '/tools'
-      fullPath: '/tools/'
-      preLoaderRoute: typeof AuthenticatedToolsIndexRouteImport
+    '/_authenticated/techs/': {
+      id: '/_authenticated/techs/'
+      path: '/techs'
+      fullPath: '/techs/'
+      preLoaderRoute: typeof AuthenticatedTechsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedProjectsProjectIdRoute: typeof AuthenticatedProjectsProjectIdRoute
   AuthenticatedEnquiriesIndexRoute: typeof AuthenticatedEnquiriesIndexRoute
   AuthenticatedExperiencesIndexRoute: typeof AuthenticatedExperiencesIndexRoute
   AuthenticatedProjectCategoriesIndexRoute: typeof AuthenticatedProjectCategoriesIndexRoute
   AuthenticatedProjectsIndexRoute: typeof AuthenticatedProjectsIndexRoute
   AuthenticatedResumeIndexRoute: typeof AuthenticatedResumeIndexRoute
-  AuthenticatedToolsIndexRoute: typeof AuthenticatedToolsIndexRoute
+  AuthenticatedTechsIndexRoute: typeof AuthenticatedTechsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedProjectsProjectIdRoute: AuthenticatedProjectsProjectIdRoute,
   AuthenticatedEnquiriesIndexRoute: AuthenticatedEnquiriesIndexRoute,
   AuthenticatedExperiencesIndexRoute: AuthenticatedExperiencesIndexRoute,
   AuthenticatedProjectCategoriesIndexRoute:
     AuthenticatedProjectCategoriesIndexRoute,
   AuthenticatedProjectsIndexRoute: AuthenticatedProjectsIndexRoute,
   AuthenticatedResumeIndexRoute: AuthenticatedResumeIndexRoute,
-  AuthenticatedToolsIndexRoute: AuthenticatedToolsIndexRoute,
+  AuthenticatedTechsIndexRoute: AuthenticatedTechsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

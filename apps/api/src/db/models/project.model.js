@@ -30,7 +30,12 @@ const projectSchema = new mongoose.Schema(
       trim: true,
       required: true,
     },
-    tech_list: [{ tech: String, name: String }],
+    tech_list: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Tech",
+      },
+    ],
     visit_link: {
       type: String,
       required: true,

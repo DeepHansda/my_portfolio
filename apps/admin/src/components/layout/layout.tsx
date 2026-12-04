@@ -25,7 +25,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <ModeToggle />
           </div>
         </header>
-        <main className="flex-1 overflow-auto p-6 lg:p-8">{children}</main>
+        <div className="flex-1 min-w-0 p-6 lg:p-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -20,12 +20,14 @@ export function DeleteDialog({
   deleteId,
   queryKey,
   onClose,
+  onDeleted,
 }: {
   isOpen: boolean;
   url: string;
   deleteId: string | null;
   queryKey: string;
   onClose: () => void;
+  onDeleted?: () => void;
 }) {
   const queryClient = useQueryClient();
   const deleteMutation = useMutation({
@@ -33,17 +35,20 @@ export function DeleteDialog({
       if (!deleteId) return;
       await api.delete(`${url}/${deleteId}`);
     },
-    onSuccess: (data) => {
-      console.log(data);
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [queryKey] });
+      onClose();
+      if (onDeleted) {
+        requestAnimationFrame(() => onDeleted());
+      }
     },
-    onSettled: () => {
+    onError: () => {
       onClose();
     },
   });
 
   return (
-    <AlertDialog open={isOpen}>
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">

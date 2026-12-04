@@ -1,89 +1,89 @@
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import type { ApiTool, ApiResponse } from "@portfolio/shared-types";
+import type { ApiResponse, ApiTech } from "@portfolio/shared-types";
 import { useQuery } from "@tanstack/react-query";
 import { Edit2, Plus, Trash2, Wrench } from "lucide-react";
 import * as React from "react";
 import { DeleteDialog } from "../delete-dialog";
-import { ToolModal } from "./tool-modal";
+import { TechModal } from "./tech-modal";
 
-export function Tools() {
+export function Techs() {
   const [modalOpen, setModalOpen] = React.useState(false);
-  const [selectedTool, setSelectedTool] = React.useState<ApiTool | null>(null);
+  const [selectedTech, setSelectedTech] = React.useState<ApiTech | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["tools"],
+    queryKey: ["techs"],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<ApiTool[]>>("/api/tools");
+      const res = await api.get<ApiResponse<ApiTech[]>>("/api/techs");
       return res.data.data ?? [];
     },
   });
 
   const handleAdd = () => {
-    setSelectedTool(null);
+    setSelectedTech(null);
     setModalOpen(true);
   };
 
-  const handleEdit = (tool: ApiTool) => {
-    setSelectedTool(tool);
+  const handleEdit = (tech: ApiTech) => {
+    setSelectedTech(tech);
     setModalOpen(true);
   };
 
-  const tools = data ?? [];
+  const techs = data ?? [];
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tools</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Techs</h1>
           <p className="text-sm text-muted-foreground">
-            Manage tools, languages, frameworks, and technologies.
+            Manage languages, frameworks, tools, and technologies.
           </p>
         </div>
         <Button className="gap-2" onClick={handleAdd}>
           <Plus className="size-4" />
-          Add Tool
+          Add Tech
         </Button>
       </div>
 
       {isLoading && (
         <div className="rounded-lg border border-border p-8 text-center text-sm text-muted-foreground">
-          Loading tools...
+          Loading techs...
         </div>
       )}
 
       {error && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
-          Failed to load tools.
+          Failed to load techs.
         </div>
       )}
 
-      {!isLoading && !error && tools.length === 0 && (
+      {!isLoading && !error && techs.length === 0 && (
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border p-12 text-center">
           <Wrench className="size-10 text-muted-foreground mb-3" />
-          <h3 className="font-semibold text-base">No tools yet</h3>
+          <h3 className="font-semibold text-base">No techs yet</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-            Add tools and technologies to tag projects and experiences.
+            Add technologies to tag projects and experience skills.
           </p>
           <Button className="mt-4 gap-2" variant="outline" onClick={handleAdd}>
             <Plus className="size-4" />
-            Add Tool
+            Add Tech
           </Button>
         </div>
       )}
 
-      {!isLoading && !error && tools.length > 0 && (
+      {!isLoading && !error && techs.length > 0 && (
         <div className="divide-y divide-border rounded-lg border border-border bg-card">
-          {tools.map((tool) => (
+          {techs.map((tech) => (
             <div
-              key={tool._id}
+              key={tech._id}
               className="flex items-center justify-between p-4 transition-colors hover:bg-muted/50"
             >
               <div>
-                <p className="font-medium text-sm">{tool.name}</p>
+                <p className="font-medium text-sm">{tech.name}</p>
                 <p className="text-xs text-muted-foreground font-mono">
-                  key: {tool.key}
+                  code: {tech.code}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -91,7 +91,7 @@ export function Tools() {
                   variant="ghost"
                   size="sm"
                   className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => handleEdit(tool)}
+                  onClick={() => handleEdit(tech)}
                 >
                   <Edit2 className="size-3.5" />
                   Edit
@@ -100,7 +100,7 @@ export function Tools() {
                   variant="ghost"
                   size="sm"
                   className="gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => setDeletingId(tool._id)}
+                  onClick={() => setDeletingId(tech._id)}
                 >
                   <Trash2 className="size-3.5" />
                   Delete
@@ -111,17 +111,17 @@ export function Tools() {
         </div>
       )}
 
-      <ToolModal
+      <TechModal
         open={modalOpen}
         onOpenChange={setModalOpen}
-        tool={selectedTool}
+        tech={selectedTech}
       />
       <DeleteDialog
         isOpen={!!deletingId}
-        url={"/api/tools"}
+        url={"/api/techs"}
         deleteId={deletingId}
         onClose={() => setDeletingId(null)}
-        queryKey="tools"
+        queryKey="techs"
       />
     </div>
   );

@@ -1,24 +1,22 @@
+const { verifyAccess } = require("../utils/jwt");
+
 const authMiddleware = (req, res, next) => {
-  const adminKey = process.env.ADMIN_API_KEY;
+  const token = req.cookies?.accessToken;
 
-  // If no admin key is configured in the environment, allow access (with log)
-  if (!adminKey) {
-    return next();
+  if (!token) {
+    return res.error("Unauthorized: No access token", 401);
   }
 
-  const apiKeyHeader = req.headers["x-api-key"];
-  const authHeader = req.headers["authorization"];
-
-  let providedKey = apiKeyHeader;
-  if (!providedKey && authHeader && authHeader.startsWith("Bearer ")) {
-    providedKey = authHeader.split(" ")[1];
+  try {
+    req.user = verifyAccess(token);
+    next();
+  } catch (err) {
+    const msg =
+      err.name === "TokenExpiredError"
+        ? "Unauthorized: Access token expired"
+        : "Unauthorized: Invalid access token";
+    return res.error(msg, 401);
   }
-
-  if (!providedKey || providedKey !== adminKey) {
-    return res.error("Unauthorized: Invalid or missing API key", 401);
-  }
-
-  next();
 };
 
 module.exports = authMiddleware;

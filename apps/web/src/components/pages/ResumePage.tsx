@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { resolveResumeUrls, ResolvedResumeUrls } from "@/lib/resumeUrl";
+import { ResolvedResumeUrls, resolveResumeUrls } from "@/lib/resumeUrl";
+import { useCallback, useEffect, useState } from "react";
 
 export default function ResumePage() {
   const [loading, setLoading] = useState(true);
@@ -13,8 +13,8 @@ export default function ResumePage() {
     setError(null);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3400";
-      const res = await fetch(`${apiUrl}/api/getResume?latest=true`, {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8765";
+      const res = await fetch(`${apiUrl}/api/resumes?latest=true`, {
         headers: { Accept: "application/json" },
         cache: "no-store",
       });
@@ -28,7 +28,9 @@ export default function ResumePage() {
       let resumeLink = "";
 
       if (Array.isArray(payload)) {
-        const active = payload.find((item: { isActive?: boolean; resume?: string }) => item?.isActive);
+        const active = payload.find(
+          (item: { isActive?: boolean; resume?: string }) => item?.isActive,
+        );
         resumeLink = active?.resume || payload[0]?.resume || "";
       } else if (payload && typeof payload === "object") {
         resumeLink = payload.resume || payload.link || "";
@@ -42,8 +44,12 @@ export default function ResumePage() {
       const resolved = resolveResumeUrls(resumeLink);
       setResumeData(resolved);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Unable to reach resume server";
-      console.warn("Could not fetch remote resume, falling back to local:", msg);
+      const msg =
+        err instanceof Error ? err.message : "Unable to reach resume server";
+      console.warn(
+        "Could not fetch remote resume, falling back to local:",
+        msg,
+      );
       setError(msg);
       // Graceful fallback to local /resume.pdf
       setResumeData(resolveResumeUrls("/resume.pdf"));
@@ -77,7 +83,9 @@ export default function ResumePage() {
               href={resumeData.downloadUrl}
               target="_blank"
               rel="noopener noreferrer"
-              download={!resumeData.isGoogleDrive ? resumeData.filename : undefined}
+              download={
+                !resumeData.isGoogleDrive ? resumeData.filename : undefined
+              }
               className="glowing-btn-solid flex items-center gap-2"
             >
               <svg
@@ -152,9 +160,18 @@ export default function ResumePage() {
           {/* Terminal Header */}
           <div className="terminal-header flex items-center justify-between px-4 py-3 bg-[#030b20] border-b border-[#1a3a6b]">
             <div className="flex items-center gap-2">
-              <span className="terminal-dot inline-block w-3 h-3 rounded-full" style={{ background: "#ff5f57" }} />
-              <span className="terminal-dot inline-block w-3 h-3 rounded-full" style={{ background: "#ffbd2e" }} />
-              <span className="terminal-dot inline-block w-3 h-3 rounded-full" style={{ background: "#28c840" }} />
+              <span
+                className="terminal-dot inline-block w-3 h-3 rounded-full"
+                style={{ background: "#ff5f57" }}
+              />
+              <span
+                className="terminal-dot inline-block w-3 h-3 rounded-full"
+                style={{ background: "#ffbd2e" }}
+              />
+              <span
+                className="terminal-dot inline-block w-3 h-3 rounded-full"
+                style={{ background: "#28c840" }}
+              />
               <span
                 className="ml-2 font-mono text-xs truncate max-w-[200px] sm:max-w-md"
                 style={{ color: "#94a3b8" }}
@@ -172,7 +189,9 @@ export default function ResumePage() {
               >
                 <span
                   className={`inline-block w-2 h-2 rounded-full ${
-                    loading ? "bg-[#00f5ff] animate-ping" : "bg-[#39ff14] animate-pulse"
+                    loading
+                      ? "bg-[#00f5ff] animate-ping"
+                      : "bg-[#39ff14] animate-pulse"
                   }`}
                 />
                 {loading ? "STREAMING" : "ONLINE"}
@@ -205,7 +224,8 @@ export default function ResumePage() {
                   {"// NO RESUME DOCUMENT AVAILABLE"}
                 </div>
                 <p className="text-xs text-slate-500 mb-6 max-w-sm">
-                  {error || "Could not load the resume preview. Please verify connection and try again."}
+                  {error ||
+                    "Could not load the resume preview. Please verify connection and try again."}
                 </p>
                 <button
                   onClick={fetchResume}
@@ -221,7 +241,10 @@ export default function ResumePage() {
         {/* Informational Footer */}
         <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs font-mono text-slate-500">
           <div>
-            Format: {resumeData?.isGoogleDrive ? "Google Drive Embedded Document" : "Direct PDF Asset"}
+            Format:{" "}
+            {resumeData?.isGoogleDrive
+              ? "Google Drive Embedded Document"
+              : "Direct PDF Asset"}
           </div>
           <div>
             Having trouble with inline preview?{" "}

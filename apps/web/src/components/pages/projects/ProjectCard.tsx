@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Project } from "./types";
-import HtmlRenderer from "@/components/ui/HtmlRenderer";
+import { MarkdownRenderer } from "@portfolio/ui";
 import { formatDateRange } from "@/lib/date";
 
 interface ProjectCardProps {
@@ -57,11 +57,11 @@ export default function ProjectCard({ project }: ProjectCardProps) {
           {project.title}
         </h3>
 
-        {/* Description rendered safely via HtmlRenderer */}
+        {/* Description rendered via MarkdownRenderer */}
         <div className="mb-4 flex-1">
-          <HtmlRenderer
-            html={project.description}
-            className="text-xs text-slate-400 line-clamp-4"
+          <MarkdownRenderer
+            content={project.description}
+            className="text-xs text-slate-400 line-clamp-4 [&_strong]:text-slate-200 [&_a]:text-cyan-400 [&_code]:bg-[#060f2a]"
           />
         </div>
 

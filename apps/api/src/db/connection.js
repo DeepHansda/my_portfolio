@@ -3,28 +3,36 @@ const mongoose = require("mongoose");
 mongoose.set("strictQuery", true);
 
 let cachedConnection = null;
+let connectionPromise = null;
 
 const connection = async () => {
   const uri = process.env.MONGO_URI;
 
   if (!uri) {
-    console.error("MongoDB Connection Error: MONGO_URI environment variable is missing.");
-    return null;
+    throw new Error("MONGO_URI environment variable is missing.");
   }
 
   if (cachedConnection && mongoose.connection.readyState === 1) {
     return cachedConnection;
   }
 
-  try {
-    cachedConnection = await mongoose.connect(uri);
-    console.log("MongoDB connected successfully");
-    return cachedConnection;
-  } catch (err) {
-    console.error("MongoDB Connection Error:", err.message);
-    throw err;
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(uri, { serverSelectionTimeoutMS: 5000 })
+      .then((conn) => {
+        cachedConnection = conn;
+        console.log("MongoDB connected successfully");
+        return conn;
+      })
+      .catch((err) => {
+        connectionPromise = null;
+        cachedConnection = null;
+        console.error("MongoDB Connection Error:", err.message);
+        throw err;
+      });
   }
+
+  return connectionPromise;
 };
 
 module.exports = connection;
-

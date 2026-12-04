@@ -15,7 +15,7 @@ const ExperienceSchema = new mongoose.Schema(
     companyLogo: {
       type: String,
       trim: true,
-      required: true,
+      default: "",
     },
     des: {
       type: String,
@@ -41,11 +41,8 @@ const ExperienceSchema = new mongoose.Schema(
     },
     skills: [
       {
-        key: { type: String, required: true, lowercase: true },
-        title: {
-          type: String,
-          required: true,
-        },
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Tech",
       },
     ],
   },

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Project } from "./types";
-import HtmlRenderer from "@/components/ui/HtmlRenderer";
+import { MarkdownRenderer } from "@portfolio/ui";
 import { formatDateRange, formatDate } from "@/lib/date";
 
 interface ProjectDetailsProps {
@@ -267,9 +267,9 @@ export default function ProjectDetails({
             <section className="hud-card p-6 sm:p-8">
               <div className="section-label mb-4">PROJECT BRIEF & DETAILS</div>
               <div className="border-t border-[#1a3a6b]/50 pt-4">
-                <HtmlRenderer
-                  html={project.description}
-                  className="text-slate-300 leading-relaxed space-y-4"
+                <MarkdownRenderer
+                  content={project.description}
+                  className="text-slate-300 leading-relaxed space-y-4 [&_strong]:text-slate-100 [&_h1]:text-slate-100 [&_h2]:text-slate-100 [&_h3]:text-slate-100 [&_a]:text-cyan-400 hover:[&_a]:text-cyan-300 [&_code]:bg-[#060f2a] [&_pre]:bg-[#060f2a]"
                 />
               </div>
             </section>

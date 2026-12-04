@@ -5,8 +5,10 @@ export interface ExperienceDuration {
 
 export interface ExperienceSkill {
   _id: string;
-  key: string;
-  title: string;
+  code?: string;
+  name?: string;
+  key?: string;
+  title?: string;
 }
 
 export interface ExperienceItem {

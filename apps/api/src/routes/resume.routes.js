@@ -1,22 +1,20 @@
 const express = require("express");
 const {
   uploadResume,
-  getResume,
+  getActiveResume,
+  getAllResumes,
+  updateResume,
   deleteResume,
 } = require("../controllers/resume.controller");
 const authMiddleware = require("../middleware/auth");
 
 const router = new express.Router();
 
-// Legacy routes (backwards-compatible with client & admin)
-router.post("/createResume", authMiddleware, uploadResume);
-router.get("/getResume", getResume);
-router.delete("/deleteResume/:id", authMiddleware, deleteResume);
-router.post("/deleteResume/:id", authMiddleware, deleteResume);
-
-// Standard RESTful aliases
-router.get("/resumes", getResume);
+router.get("/resumes", getActiveResume);
+router.get("/getResume", getActiveResume); // backwards-compatible alias for apps/web
+router.get("/resumes/all", authMiddleware, getAllResumes);
 router.post("/resumes", authMiddleware, uploadResume);
+router.put("/resumes/:id", authMiddleware, updateResume);
 router.delete("/resumes/:id", authMiddleware, deleteResume);
 
 module.exports = router;

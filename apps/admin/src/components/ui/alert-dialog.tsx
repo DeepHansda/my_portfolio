@@ -3,10 +3,12 @@ import { cn } from "cn"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { useResetBodyScrollLock } from "@/hooks/use-reset-body-scroll-lock"
 
 function AlertDialog({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
+  useResetBodyScrollLock(props.open)
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 

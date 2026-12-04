@@ -1,24 +1,20 @@
-import * as React from "react";
-import { useForm } from "react-hook-form";
+import { api } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ImagePlus, Loader2, X } from "lucide-react";
-import axios from "axios";
 import type {
   ApiProject,
+  ApiProjectImage,
   ApiProjectType,
   ApiResponse,
-  ApiTool,
+  ApiTech,
 } from "@portfolio/shared-types";
-import { api } from "@/lib/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import { ChevronDown, ImagePlus, Loader2, X } from "lucide-react";
+import * as React from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +23,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Form,
   FormControl,
@@ -37,8 +39,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import {
   Select,
   SelectContent,
@@ -50,19 +51,15 @@ import {
 const projectSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
   type: z.string().trim().min(1, "Project category is required"),
-  platform: z.enum(["youtube", "instagram"], {
-    message: "Platform is required",
-  }),
-  video_id: z.string().trim().min(1, "Video ID is required"),
-  thumbnailUrl: z.string().trim().optional(),
+  description: z.string().trim().min(1, "Description is required"),
+  visit_link: z.string().trim().min(1, "Visit link is required"),
+  git_link: z.string().trim().min(1, "Git link is required"),
   startingDate: z.string().min(1, "Starting date is required"),
   endingDate: z.string().min(1, "Ending date is required"),
   rating: z
     .number()
-    .min(0, "Rating must be between 0 and 5")
-    .max(5, "Rating must be between 0 and 5"),
-  showcase_work: z.boolean(),
-  description: z.string().trim().min(1, "Description is required"),
+    .min(0, "Rating must be 0-10")
+    .max(10, "Rating must be 0-10"),
   tech_list: z.array(z.string()),
 });
 
@@ -74,7 +71,7 @@ interface ProjectModalProps {
   project?: ApiProject | null;
 }
 
-const formatDateForInput = (dateStr?: string) => {
+const formatDateForInput = (dateStr?: string | null) => {
   if (!dateStr) return "";
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return "";
@@ -88,27 +85,28 @@ export function ProjectModal({
 }: ProjectModalProps) {
   const queryClient = useQueryClient();
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
-  const [toolSearch, setToolSearch] = React.useState("");
-  const [thumbnailFile, setThumbnailFile] = React.useState<File | null>(null);
-  const [filePreviewUrl, setFilePreviewUrl] = React.useState<string | null>(
-    null,
+  const [techSearch, setTechSearch] = React.useState("");
+  const [retainedImages, setRetainedImages] = React.useState<ApiProjectImage[]>(
+    [],
   );
+  const [imageFiles, setImageFiles] = React.useState<File[]>([]);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const isEditing = Boolean(project?._id);
 
-  const { data: projectCategories = [], isLoading: isLoadingCategories } = useQuery({
-    queryKey: ["project-categories"],
-    queryFn: async () => {
-      const res =
-        await api.get<ApiResponse<ApiProjectType[]>>("/api/project-types");
-      return res.data.data ?? [];
-    },
-  });
+  const { data: projectCategories = [], isLoading: isLoadingCategories } =
+    useQuery({
+      queryKey: ["project-categories"],
+      queryFn: async () => {
+        const res =
+          await api.get<ApiResponse<ApiProjectType[]>>("/api/project-types");
+        return res.data.data ?? [];
+      },
+    });
 
-  const { data: tools = [], isLoading: isLoadingTools } = useQuery({
-    queryKey: ["tools"],
+  const { data: techs = [], isLoading: isLoadingTechs } = useQuery({
+    queryKey: ["techs"],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<ApiTool[]>>("/api/tools");
+      const res = await api.get<ApiResponse<ApiTech[]>>("/api/techs");
       return res.data.data ?? [];
     },
   });
@@ -118,23 +116,15 @@ export function ProjectModal({
     defaultValues: {
       title: "",
       type: "",
-      platform: "youtube",
-      video_id: "",
-      thumbnailUrl: "",
+      description: "",
+      visit_link: "",
+      git_link: "",
       startingDate: "",
       endingDate: "",
       rating: 0,
-      showcase_work: false,
-      description: "",
       tech_list: [],
     },
   });
-
-  React.useEffect(() => {
-    return () => {
-      if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
-    };
-  }, [filePreviewUrl]);
 
   React.useEffect(() => {
     if (open) {
@@ -145,121 +135,91 @@ export function ProjectModal({
             : typeof project.type === "string"
               ? project.type
               : "";
-        const initialTechIds = (project.tech_list || [])
-          .map((t) => t._id)
-          .filter((id): id is string => Boolean(id));
-
         form.reset({
           title: project.title || "",
           type: typeId,
-          platform: project.platform || "youtube",
-          video_id: project.video_id || "",
-          thumbnailUrl: project.thumbnail?.img || "",
+          description: project.description || "",
+          visit_link: project.visit_link || "",
+          git_link: project.git_link || "",
           startingDate: formatDateForInput(project.duration?.startingDate),
           endingDate: formatDateForInput(project.duration?.endingDate),
           rating: project.rating ?? 0,
-          showcase_work: Boolean(project.showcase_work),
-          description: project.description || "",
-          tech_list: initialTechIds,
+          tech_list: (project.tech_list || [])
+            .map((t) => t._id)
+            .filter(Boolean),
         });
+        setRetainedImages(project.project_img || []);
       } else {
         form.reset({
           title: "",
           type: "",
-          platform: "youtube",
-          video_id: "",
-          thumbnailUrl: "",
+          description: "",
+          visit_link: "",
+          git_link: "",
           startingDate: "",
           endingDate: "",
           rating: 0,
-          showcase_work: false,
-          description: "",
           tech_list: [],
         });
+        setRetainedImages([]);
       }
-      setThumbnailFile(null);
-      setFilePreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return null;
-      });
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      setImageFiles([]);
+      setTechSearch("");
       setErrorMessage(null);
-      setToolSearch("");
-      mutation.reset();
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }, [open, project, form]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    setThumbnailFile(file);
-    setFilePreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return file ? URL.createObjectURL(file) : null;
-    });
-  };
-
-  const clearThumbnail = () => {
-    setThumbnailFile(null);
-    setFilePreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    form.setValue("thumbnailUrl", "");
-  };
 
   const mutation = useMutation({
     mutationFn: async (values: ProjectFormValues) => {
       const formData = new FormData();
       formData.append("title", values.title);
       formData.append("type", values.type);
-      formData.append("platform", values.platform);
-      formData.append("video_id", values.video_id);
+      formData.append("description", values.description);
+      formData.append("visit_link", values.visit_link);
+      formData.append("git_link", values.git_link);
       formData.append("startingDate", values.startingDate);
       formData.append("endingDate", values.endingDate);
       formData.append("rating", String(values.rating));
-      formData.append("showcase_work", String(values.showcase_work));
-      formData.append("description", values.description);
       formData.append("tech_list", JSON.stringify(values.tech_list));
 
-      if (thumbnailFile) {
-        formData.append("thumbnail", thumbnailFile);
-      } else {
-        formData.append("thumbnail", values.thumbnailUrl?.trim() || "");
-      }
-
-      // Override default application/json so browser sets multipart boundary
-      const config = { headers: { "Content-Type": undefined } };
-
-      if (isEditing && project?._id) {
-        const res = await api.put<ApiResponse<ApiProject>>(
-          `/api/projects/${project._id}`,
-          formData,
-          config,
+      if (isEditing) {
+        formData.append(
+          "retained_images",
+          JSON.stringify(retainedImages.map((img) => img._id || img.img)),
         );
-        return res.data;
       }
 
-      const res = await api.post<ApiResponse<ApiProject>>(
-        "/api/projects",
-        formData,
-        config,
-      );
+      const maxNew = Math.max(0, 4 - retainedImages.length);
+      for (const file of imageFiles.slice(0, maxNew)) {
+        formData.append("img", file);
+      }
+
+      const url =
+        isEditing && project?._id
+          ? `/api/projects/${project._id}`
+          : "/api/projects";
+      const method = isEditing ? api.put : api.post;
+      const res = await method<ApiResponse<ApiProject>>(url, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["projects"] });
+      if (project?._id) {
+        queryClient.invalidateQueries({ queryKey: ["project", project._id] });
+      }
       onOpenChange(false);
-      form.reset();
     },
     onError: (error) => {
       if (axios.isAxiosError(error)) {
-        const msg =
+        setErrorMessage(
           error.response?.data?.message ||
-          (isEditing
-            ? "Failed to update project."
-            : "Failed to create project.");
-        setErrorMessage(msg);
+            (isEditing
+              ? "Failed to update project."
+              : "Failed to create project."),
+        );
       } else {
         setErrorMessage("An unexpected error occurred. Please try again.");
       }
@@ -272,20 +232,19 @@ export function ProjectModal({
   };
 
   const isPending = mutation.isPending;
-  const watchedThumbnailUrl = form.watch("thumbnailUrl");
-  const previewSrc = filePreviewUrl || watchedThumbnailUrl?.trim() || "";
+  const maxNewFiles = Math.max(0, 4 - retainedImages.length);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[80vw] w-[80vw] max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {isEditing ? "Edit Project" : "Add Project"}
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Update details, video ID, or thumbnail for this portfolio project."
-              : "Add a new video project to showcase on your portfolio."}
+              ? "Update project details, screenshots, links, and tech stack."
+              : "Create a new portfolio project with screenshots, links, and tech stack."}
           </DialogDescription>
         </DialogHeader>
 
@@ -297,51 +256,45 @@ export function ProjectModal({
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Project Title</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g. Midnight in Paris"
-                        disabled={isPending}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Title</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. Portfolio App"
+                      disabled={isPending}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
+            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Project Category</FormLabel>
+                    <FormLabel>Category</FormLabel>
                     <Select
                       disabled={isPending || isLoadingCategories}
                       onValueChange={field.onChange}
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue
-                            placeholder={
-                              isLoadingCategories
-                                ? "Loading categories..."
-                                : "Select project category"
-                            }
-                          />
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {projectCategories.map((c) => (
-                          <SelectItem key={c._id} value={c._id}>
-                            {c.name}
+                        {projectCategories.map((cat) => (
+                          <SelectItem key={cat._id} value={cat._id}>
+                            {cat.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -350,30 +303,44 @@ export function ProjectModal({
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={form.control}
+                name="rating"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Rating (0–10)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={10}
+                        step={0.5}
+                        disabled={isPending}
+                        value={field.value}
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
-                name="platform"
+                name="visit_link"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Platform</FormLabel>
-                    <Select
-                      disabled={isPending}
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select platform" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="youtube">YouTube</SelectItem>
-                        <SelectItem value="instagram">Instagram</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Live URL</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://example.com"
+                        disabled={isPending}
+                        {...field}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -381,13 +348,13 @@ export function ProjectModal({
 
               <FormField
                 control={form.control}
-                name="video_id"
+                name="git_link"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Video ID</FormLabel>
+                    <FormLabel>Repository URL</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="e.g. dQw4w9WgXcQ or C4nPWbPkjkI"
+                        placeholder="https://github.com/..."
                         disabled={isPending}
                         {...field}
                       />
@@ -398,85 +365,13 @@ export function ProjectModal({
               />
             </div>
 
-            <div className="space-y-2 rounded-lg border border-border p-3">
-              <div className="flex items-center justify-between">
-                <FormLabel className="text-sm">Thumbnail (Optional)</FormLabel>
-                {previewSrc && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={clearThumbnail}
-                    disabled={isPending}
-                    className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
-                  >
-                    <X className="mr-1 size-3" />
-                    Clear
-                  </Button>
-                )}
-              </div>
-
-              {previewSrc && (
-                <div className="overflow-hidden rounded-md border border-border bg-muted/20">
-                  <img
-                    src={previewSrc}
-                    alt="Thumbnail preview"
-                    className="h-36 w-full object-cover"
-                  />
-                </div>
-              )}
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5">
-                    <ImagePlus className="size-3.5" />
-                    Upload Image (JPEG, PNG, WebP)
-                  </label>
-                  <Input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={isPending}
-                    onChange={handleFileChange}
-                    className="cursor-pointer text-xs"
-                  />
-                </div>
-
-                <FormField
-                  control={form.control}
-                  name="thumbnailUrl"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      <FormLabel className="text-xs text-muted-foreground font-normal">
-                        Or Thumbnail Image URL
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="https://..."
-                          disabled={isPending || Boolean(thumbnailFile)}
-                          className="text-xs"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <p className="text-[11px] text-muted-foreground">
-                Leave empty for YouTube to auto-use hqdefault.jpg, or for
-                Instagram to use a styled placeholder card.
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="startingDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Starting Date</FormLabel>
+                    <FormLabel>Start Date</FormLabel>
                     <FormControl>
                       <Input type="date" disabled={isPending} {...field} />
                     </FormControl>
@@ -490,7 +385,7 @@ export function ProjectModal({
                 name="endingDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Ending Date</FormLabel>
+                    <FormLabel>End Date</FormLabel>
                     <FormControl>
                       <Input type="date" disabled={isPending} {...field} />
                     </FormControl>
@@ -498,32 +393,76 @@ export function ProjectModal({
                   </FormItem>
                 )}
               />
+            </div>
 
-              <FormField
-                control={form.control}
-                name="rating"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Rating (0–5)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={5}
-                        step={0.5}
+            <div className="space-y-2">
+              <FormLabel>Project Images (max 4)</FormLabel>
+              {retainedImages.length > 0 && (
+                <div className="grid grid-cols-4 gap-2">
+                  {retainedImages.map((imgObj, idx) => (
+                    <div
+                      key={imgObj._id || imgObj.img || idx}
+                      className="relative aspect-video overflow-hidden rounded border border-border bg-muted"
+                    >
+                      <img
+                        src={imgObj.img}
+                        alt={`Existing ${idx + 1}`}
+                        className="size-full object-cover"
+                      />
+                      <button
+                        type="button"
                         disabled={isPending}
-                        value={field.value}
-                        onChange={(e) =>
-                          field.onChange(
-                            e.target.value === "" ? 0 : Number(e.target.value),
+                        onClick={() =>
+                          setRetainedImages((prev) =>
+                            prev.filter((_, i) => i !== idx),
                           )
                         }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                        className="absolute right-1 top-1 rounded-full bg-background/85 p-0.5 text-foreground shadow-xs hover:bg-destructive hover:text-destructive-foreground cursor-pointer"
+                        aria-label="Remove existing image"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={isPending || maxNewFiles === 0}
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []).slice(
+                      0,
+                      maxNewFiles,
+                    );
+                    setImageFiles(files);
+                  }}
+                />
+                {imageFiles.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setImageFiles([]);
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                    }}
+                  >
+                    <X className="size-4" />
+                  </Button>
                 )}
-              />
+              </div>
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <ImagePlus className="size-3.5" />
+                {maxNewFiles === 0
+                  ? "4/4 images retained. Remove an existing image to upload a new one."
+                  : imageFiles.length > 0
+                    ? `${imageFiles.length} new image(s) selected (${retainedImages.length + imageFiles.length}/4 total)`
+                    : `Optional screenshots (${retainedImages.length}/4 currently).`}
+              </p>
             </div>
 
             <FormField
@@ -533,11 +472,11 @@ export function ProjectModal({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea
-                      placeholder="Describe the edit, direction, color grade, and deliverables..."
-                      className="min-h-[90px]"
+                    <MarkdownEditor
+                      value={field.value}
+                      onChange={field.onChange}
                       disabled={isPending}
-                      {...field}
+                      placeholder="Describe the project, architecture, and key features in Markdown..."
                     />
                   </FormControl>
                   <FormMessage />
@@ -550,44 +489,40 @@ export function ProjectModal({
               name="tech_list"
               render={({ field }) => {
                 const selectedIds = field.value || [];
-                const selectedTools = tools.filter((t) =>
+                const selectedTechs = techs.filter((t) =>
                   selectedIds.includes(t._id),
                 );
-                const filteredTools = tools.filter((t) =>
-                  t.name.toLowerCase().includes(toolSearch.toLowerCase()),
+                const filteredTechs = techs.filter((t) =>
+                  t.name.toLowerCase().includes(techSearch.toLowerCase()),
                 );
 
-                const toggleTool = (toolId: string) => {
-                  if (selectedIds.includes(toolId)) {
-                    field.onChange(selectedIds.filter((id) => id !== toolId));
-                  } else {
-                    field.onChange([...selectedIds, toolId]);
-                  }
-                };
-
-                const removeTool = (toolId: string) => {
-                  field.onChange(selectedIds.filter((id) => id !== toolId));
+                const toggleTech = (id: string) => {
+                  field.onChange(
+                    selectedIds.includes(id)
+                      ? selectedIds.filter((k) => k !== id)
+                      : [...selectedIds, id],
+                  );
                 };
 
                 return (
                   <FormItem>
-                    <FormLabel>Tools Used</FormLabel>
+                    <FormLabel>Tech Stack</FormLabel>
                     <FormControl>
-                      <DropdownMenu>
+                      <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                           <Button
                             type="button"
                             variant="outline"
                             role="combobox"
-                            disabled={isPending || isLoadingTools}
+                            disabled={isPending || isLoadingTechs}
                             className="w-full justify-between font-normal text-muted-foreground hover:text-foreground"
                           >
                             <span>
-                              {isLoadingTools
-                                ? "Loading tools..."
+                              {isLoadingTechs
+                                ? "Loading techs..."
                                 : selectedIds.length === 0
-                                  ? "Select tools..."
-                                  : `${selectedIds.length} tool${selectedIds.length > 1 ? "s" : ""} selected`}
+                                  ? "Select techs..."
+                                  : `${selectedIds.length} tech${selectedIds.length > 1 ? "s" : ""} selected`}
                             </span>
                             <ChevronDown className="size-4 opacity-50 shrink-0" />
                           </Button>
@@ -598,60 +533,55 @@ export function ProjectModal({
                         >
                           <div className="px-1 pb-1">
                             <Input
-                              placeholder="Search tools..."
-                              value={toolSearch}
-                              onChange={(e) => setToolSearch(e.target.value)}
+                              placeholder="Search techs..."
+                              value={techSearch}
+                              onChange={(e) => setTechSearch(e.target.value)}
                               className="h-8 text-xs"
                               onClick={(e) => e.stopPropagation()}
                               onKeyDown={(e) => e.stopPropagation()}
                             />
                           </div>
                           <div className="max-h-52 overflow-y-auto space-y-0.5">
-                            {filteredTools.length === 0 ? (
+                            {filteredTechs.length === 0 ? (
                               <p className="p-2 text-center text-xs text-muted-foreground">
-                                {tools.length === 0
-                                  ? "No tools available."
-                                  : "No matching tools found."}
+                                {techs.length === 0
+                                  ? "No techs available."
+                                  : "No matching techs found."}
                               </p>
                             ) : (
-                              filteredTools.map((tool) => {
-                                const isChecked = selectedIds.includes(
-                                  tool._id,
-                                );
-                                return (
-                                  <DropdownMenuCheckboxItem
-                                    key={tool._id}
-                                    checked={isChecked}
-                                    onSelect={(e) => {
-                                      e.preventDefault();
-                                      toggleTool(tool._id);
-                                    }}
-                                    className="cursor-pointer text-xs"
-                                  >
-                                    <span>{tool.name}</span>
-                                    <span className="ml-auto text-[10px] text-muted-foreground font-mono">
-                                      {tool.key}
-                                    </span>
-                                  </DropdownMenuCheckboxItem>
-                                );
-                              })
+                              filteredTechs.map((tech) => (
+                                <DropdownMenuCheckboxItem
+                                  key={tech._id}
+                                  checked={selectedIds.includes(tech._id)}
+                                  onSelect={(e) => {
+                                    e.preventDefault();
+                                    toggleTech(tech._id);
+                                  }}
+                                  className="cursor-pointer text-xs"
+                                >
+                                  <span>{tech.name}</span>
+                                  <span className="ml-auto text-[10px] text-muted-foreground font-mono">
+                                    {tech.code}
+                                  </span>
+                                </DropdownMenuCheckboxItem>
+                              ))
                             )}
                           </div>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </FormControl>
 
-                    {selectedTools.length > 0 && (
+                    {selectedTechs.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
-                        {selectedTools.map((tool) => (
+                        {selectedTechs.map((tech) => (
                           <span
-                            key={tool._id}
+                            key={tech._id}
                             className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
                           >
-                            {tool.name}
+                            {tech.name}
                             <button
                               type="button"
-                              onClick={() => removeTool(tool._id)}
+                              onClick={() => toggleTech(tech._id)}
                               disabled={isPending}
                               className="rounded-full hover:bg-secondary-foreground/20 p-0.5 transition-colors cursor-pointer"
                             >
@@ -661,40 +591,16 @@ export function ProjectModal({
                         ))}
                       </div>
                     )}
+                    <FormDescription className="text-xs">
+                      Select technologies used in this project.
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 );
               }}
             />
 
-            <FormField
-              control={form.control}
-              name="showcase_work"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border border-border p-3.5">
-                  <FormControl>
-                    <input
-                      type="checkbox"
-                      checked={field.value}
-                      onChange={field.onChange}
-                      disabled={isPending}
-                      className="size-4 mt-0.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel className="cursor-pointer">
-                      Showcase on Home Page
-                    </FormLabel>
-                    <FormDescription className="text-xs">
-                      Feature this project in the selected work section on the
-                      home page.
-                    </FormDescription>
-                  </div>
-                </FormItem>
-              )}
-            />
-
-            <DialogFooter className="pt-2 gap-2">
+            <DialogFooter className="pt-2 gap-2 sm:gap-0">
               <Button
                 type="button"
                 variant="outline"
@@ -712,7 +618,7 @@ export function ProjectModal({
                 ) : isEditing ? (
                   "Save Changes"
                 ) : (
-                  "Add Project"
+                  "Create Project"
                 )}
               </Button>
             </DialogFooter>

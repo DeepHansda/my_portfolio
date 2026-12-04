@@ -1,9 +1,45 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { formatDateRange, calculateDurationSpan } from "@/lib/date";
+import { calculateDurationSpan, formatDateRange } from "@/lib/date";
 import { ExperienceItem } from "@/lib/experience";
-import HtmlRenderer from "@/components/ui/HtmlRenderer";
+import { MarkdownRenderer } from "@portfolio/ui";
+import { useCallback, useEffect, useState } from "react";
+
+function CompanyLogo({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  return (
+    <div className="relative w-13 h-13 rounded bg-[#020818] border border-[#1a3a6b]  p-1 shrink-0 overflow-hidden flex items-center justify-center">
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={alt}
+          className="w-full h-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="w-5 h-5 neon-text-cyan"
+          aria-hidden="true"
+        >
+          <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+          <rect width="20" height="14" x="2" y="6" rx="2" />
+        </svg>
+      )}
+    </div>
+  );
+}
 
 export default function Experiences() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
@@ -162,25 +198,10 @@ export default function Experiences() {
                     {/* Header with Logo, Title, Position, and Dates */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
                       <div className="flex items-start gap-3.5">
-                        {exp.companyLogo ? (
-                          <div className="relative w-11 h-11 rounded bg-[#020818] border border-[#1a3a6b] p-1.5 shrink-0 overflow-hidden flex items-center justify-center">
-                            <img
-                              src={exp.companyLogo}
-                              alt={exp.companyName}
-                              className="w-full h-full object-contain"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLElement).style.display =
-                                  "none";
-                              }}
-                            />
-                          </div>
-                        ) : (
-                          <div className="relative w-11 h-11 rounded bg-[#020818] border border-[#1a3a6b] p-1.5 shrink-0 flex items-center justify-center font-mono text-xs font-bold neon-text-cyan">
-                            {exp.companyName
-                              ? exp.companyName.slice(0, 2).toUpperCase()
-                              : "//"}
-                          </div>
-                        )}
+                        <CompanyLogo
+                          src={exp.companyLogo}
+                          alt={exp.companyName}
+                        />
 
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
@@ -227,7 +248,10 @@ export default function Experiences() {
 
                     {/* Detailed HTML description */}
                     {exp.des && (
-                      <HtmlRenderer html={exp.des} className="mb-4" />
+                      <MarkdownRenderer
+                        content={exp.des}
+                        className="mb-4 text-slate-300 [&_strong]:text-slate-100 [&_a]:text-cyan-400 hover:[&_a]:text-cyan-300 [&_code]:bg-[#060f2a]"
+                      />
                     )}
 
                     {/* Skills tags */}
@@ -235,7 +259,7 @@ export default function Experiences() {
                       <div className="flex flex-wrap gap-2 pt-3 border-t border-[#1a3a6b]/50">
                         {exp.skills.map((skill) => (
                           <span
-                            key={skill._id || skill.key}
+                            key={skill._id || skill.code || skill.key}
                             className="font-mono text-xs px-2 py-0.5 rounded transition-colors"
                             style={{
                               border: "1px solid #a855f740",
@@ -243,7 +267,7 @@ export default function Experiences() {
                               background: "#a855f710",
                             }}
                           >
-                            {skill.title}
+                            {skill.name || skill.title || skill.code}
                           </span>
                         ))}
                       </div>
