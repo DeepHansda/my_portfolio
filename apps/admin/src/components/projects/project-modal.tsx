@@ -315,7 +315,7 @@ export function ProjectModal({
                         type="number"
                         min={0}
                         max={10}
-                        step={0.5}
+                        step="any"
                         disabled={isPending}
                         value={field.value}
                         onChange={(e) => field.onChange(Number(e.target.value))}

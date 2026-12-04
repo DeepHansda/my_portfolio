@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 const fs = require("fs").promises;
-const { cloudinaryUploads, deleteCloudinaryImage } = require("../services/projects.service");
+const {
+  cloudinaryUploads,
+  deleteCloudinaryImage,
+} = require("../services/projects.service");
 const ProjectModel = require("../db/models/project.model");
 const ProjectTypeModel = require("../db/models/project-type.model");
 const asyncHandler = require("../utils/asyncHandler");
@@ -18,7 +21,11 @@ module.exports = {
       const result = await cloudinaryUploads(file.path, "portfolio_images");
 
       if (!result.success) {
-        return res.error(result.message || "Error uploading image to Cloudinary", 400, result.error);
+        return res.error(
+          result.message || "Error uploading image to Cloudinary",
+          400,
+          result.error,
+        );
       }
 
       imgUrlList.push({
@@ -52,7 +59,12 @@ module.exports = {
       return res.error("Project type not found", 404);
     }
 
-    const techList = typeof tech_list === "string" ? JSON.parse(tech_list) : Array.isArray(tech_list) ? tech_list : [];
+    const techList =
+      typeof tech_list === "string"
+        ? JSON.parse(tech_list)
+        : Array.isArray(tech_list)
+          ? tech_list
+          : [];
 
     const projectData = {
       type,
@@ -106,9 +118,13 @@ module.exports = {
     }
 
     const projects = await ProjectModel.find(filter)
+      .sort({ rating: -1, createdAt: -1 })
       .populate("type")
-      .populate("tech_list")
-      .sort({ rating: -1, createdAt: -1 });
+      .populate("tech_list");
+
+    // ponytail: in-memory numeric sort handles legacy string/null ratings in MongoDB;
+    // ceiling: assumes portfolio project count stays small enough to sort in memory.
+    projects.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
 
     return res.success(projects, "Success");
   }),
@@ -170,19 +186,31 @@ module.exports = {
       existing.description = description;
     }
 
-    if (visit_link !== undefined) existing.visit_link = String(visit_link).trim();
+    if (visit_link !== undefined)
+      existing.visit_link = String(visit_link).trim();
     if (git_link !== undefined) existing.git_link = String(git_link).trim();
     if (rating !== undefined) existing.rating = Number(rating) || 0;
 
     if (startingDate !== undefined || endingDate !== undefined) {
       existing.duration = {
-        startingDate: startingDate !== undefined ? startingDate || null : existing.duration?.startingDate,
-        endingDate: endingDate !== undefined ? endingDate || null : existing.duration?.endingDate,
+        startingDate:
+          startingDate !== undefined
+            ? startingDate || null
+            : existing.duration?.startingDate,
+        endingDate:
+          endingDate !== undefined
+            ? endingDate || null
+            : existing.duration?.endingDate,
       };
     }
 
     if (tech_list !== undefined) {
-      existing.tech_list = typeof tech_list === "string" ? JSON.parse(tech_list) : Array.isArray(tech_list) ? tech_list : [];
+      existing.tech_list =
+        typeof tech_list === "string"
+          ? JSON.parse(tech_list)
+          : Array.isArray(tech_list)
+            ? tech_list
+            : [];
     }
 
     let keptImages = existing.project_img || [];
@@ -195,18 +223,27 @@ module.exports = {
           : JSON.parse(retained_images);
       } catch (err) {
         await cleanupTempFiles(files);
-        return res.error("Invalid retained_images format. Must be a JSON array.", 400, err.message);
+        return res.error(
+          "Invalid retained_images format. Must be a JSON array.",
+          400,
+          err.message,
+        );
       }
       if (!Array.isArray(retainedKeys)) {
         await cleanupTempFiles(files);
-        return res.error("Invalid retained_images format. Must be an array.", 400);
+        return res.error(
+          "Invalid retained_images format. Must be an array.",
+          400,
+        );
       }
       const retainedSet = new Set(retainedKeys.map(String));
       keptImages = (existing.project_img || []).filter(
-        (item) => retainedSet.has(String(item._id)) || retainedSet.has(item.img),
+        (item) =>
+          retainedSet.has(String(item._id)) || retainedSet.has(item.img),
       );
       removedImages = (existing.project_img || []).filter(
-        (item) => !retainedSet.has(String(item._id)) && !retainedSet.has(item.img),
+        (item) =>
+          !retainedSet.has(String(item._id)) && !retainedSet.has(item.img),
       );
     }
 
@@ -220,7 +257,11 @@ module.exports = {
       const result = await cloudinaryUploads(file.path, "portfolio_images");
       if (!result.success) {
         await cleanupTempFiles(files);
-        return res.error(result.message || "Error uploading image to Cloudinary", 400, result.error);
+        return res.error(
+          result.message || "Error uploading image to Cloudinary",
+          400,
+          result.error,
+        );
       }
       uploadedImages.push({ img: result.url, public_id: result.public_id });
     }
